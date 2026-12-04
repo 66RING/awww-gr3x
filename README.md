@@ -1,19 +1,51 @@
 # AWWW 相机 · 理光 GR IIIx 卡载胶片系统
 
-一个不懂底层代码的数码博主，用五十多天、七十多个版本，靠 AI 给理光 GR IIIx 写了一套胶片机系统。这里是它的全部源码、构建与仿真工具，以及开发记录。
+<p align="center"><img src="docs/images/film-detail.png" width="720" alt="胶片详情页：电影绿"></p>
+
+一个来自 B 站的数码博主「爱物为玩」，用时五十多天、七十多个版本，靠 AI 给理光 GR IIIx 写了一套胶片机系统。这里是它的全部源码、构建与仿真工具，以及开发记录。
 
 > 当前版本 **V27**（AWWW 相机 1.0 之后的维护版）。**只支持 GR IIIx 原厂固件 1.60**，1.70 / 1.71 千万别刷。
 
 ## 能干嘛
 
-- **52 卷胶片模拟**：理光正片 / 负片、电影黄、电影绿、Portra、Gold、2383 / 2393 电影卷、一整套黑白卷……每卷都有胶片筒界面和「适合拍什么」的说明
-- **400D / 800T 拍灯带红色光晕**；**森山特制版**（400TX 加深黑位、拉大反差，配强颗粒）
-- **收藏**：上键加星，OK 直接装卷；回放时照片角上有「哪卷拍的」小图标
-- **质感页**：颗粒 / HDF / 画幅 / 时间戳 / 暗角，调一次所有胶片生效
-- **画幅真裁切**：照片和录像都按画幅真裁；相机里回放录像也有对应黑边
-- **赛博胶片机模式**：一卷 36 张，拨 ADJ 过片，拍满之前不能删、不能回看
-- **关机画面自定义**：图放进卡里，插卡自动导入
-- 拔卡、关掉开关、素材缺失时，一律回到原厂行为
+### 赛博胶片机：一卷 36 张
+
+装好卷就得拍满 36 张，拨 ADJ 过片，拍满之前不能删、不能回看。全新的预览界面：右上角显示待拍摄 / 待过片，下方片边显示当前胶片和第几张。
+
+<p align="center"><img src="docs/images/roll-hero.jpg" width="900" alt="赛博胶片机：一卷 36 张"></p>
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/roll-1-pick.jpg" width="430" alt="① 选一卷胶片"><br><sub>① 选一卷胶片</sub></td><td align="center"><img src="docs/images/roll-2-load.jpg" width="430" alt="② 上卷：OK 装入这一卷"><br><sub>② 上卷：OK 装入这一卷</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/roll-3-current.jpg" width="430" alt="③ 当前胶卷：拍满 36 张为止"><br><sub>③ 当前胶卷：拍满 36 张为止</sub></td><td align="center"><img src="docs/images/roll-4-viewfinder.jpg" width="430" alt="④ 预览界面：右上角待拍摄，下方片边"><br><sub>④ 预览界面：右上角待拍摄，下方片边</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/roll-5-advance.jpg" width="430" alt="⑤ 拍完待过片：不拨 ADJ 快门按不了"><br><sub>⑤ 拍完待过片：不拨 ADJ 快门按不了</sub></td><td align="center"><img src="docs/images/roll-6-next.jpg" width="430" alt="⑥ 拨 ADJ 过片，编号 1 → 2"><br><sub>⑥ 拨 ADJ 过片，编号 1 → 2</sub></td>
+</tr>
+</table>
+
+### 52 卷胶片，看字就能选
+
+理光正片 / 负片、电影黄、电影绿、Portra、Gold、2383 / 2393 电影卷、一整套黑白卷……每卷都有胶片筒界面和「适合拍什么」的说明。400D / 800T 拍灯带红色光晕；森山特制版在 400TX 上加深黑位、拉大反差，配强颗粒。上键加星收藏，OK 直接装卷；回放时照片角上有「哪卷拍的」小图标。
+
+<p align="center"><img src="docs/images/films-52.jpg" width="900" alt="52 卷胶片总览"></p>
+
+### 质感页：调一次，所有胶片生效
+
+颗粒 / HDF 柔光 / 时间戳 / 画幅 / 暗角。画幅是真裁切：照片和录像都按画幅裁，相机里回放录像也有对应黑边。
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/texture-grain.png" width="400" alt="颗粒"><br><sub>颗粒</sub></td><td align="center"><img src="docs/images/aspect-4x5.png" width="400" alt="画幅 4:5"><br><sub>画幅 4:5</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/movie-6x7.png" width="400" alt="录像画幅 6:7"><br><sub>录像也能用画幅</sub></td><td align="center"><img src="docs/images/shutdown-import.png" width="400" alt="关机画面导入"><br><sub>关机画面自定义：图放进卡里，插卡自动导入</sub></td>
+</tr>
+</table>
+
+拔卡、关掉开关、素材缺失时，一律回到原厂行为。
 
 ## 这个仓库里有什么
 
@@ -22,7 +54,7 @@
 | `src/` | 注入固件的代码：ARM 汇编挂点（`v*_film.s`）、C 写的出图 / 质感 / 菜单逻辑，以及脚本生成好的界面素材与色表（`*.bin` / `*.inc`） |
 | `tools/` | 构建脚本（`build_v27.py`、`pack_fw.py`、`gr3x_fw.py`）、基于 Unicorn 的整机仿真（`emu*.py`，含冷启动、SD 卡、副 CPU 握手等）、素材与说明书生成脚本 |
 | `reports/` | 每一版的方案、上机前检查和真机结果记录 |
-| `docs/` | 使用说明书、开发日记（PDF） |
+| `docs/` | 使用说明书、开发日记（PDF），README 用的界面截图 |
 
 **这里没有任何固件文件**：不含理光原厂固件、不含打好的 AWWW 刷机包、不含机身备份和样张。理光固件的版权归理光所有。
 
