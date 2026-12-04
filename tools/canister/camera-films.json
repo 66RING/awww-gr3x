@@ -1,0 +1,177 @@
+[
+  [
+    "理光正片",
+    "red",
+    "native"
+  ],
+  [
+    "理光负片",
+    "blue",
+    "native"
+  ],
+  [
+    "UltraMax 400",
+    "gold",
+    "saturate(1.22) contrast(1.07)"
+  ],
+  [
+    "Superia 400",
+    "green",
+    "saturate(1.08) hue-rotate(12deg)"
+  ],
+  [
+    "Portra 400",
+    "plum",
+    "saturate(.88) contrast(.93) sepia(.12)"
+  ],
+  [
+    "Ektar 100",
+    "red",
+    "saturate(1.39) contrast(1.09)"
+  ],
+  [
+    "Vision3 250D",
+    "blue",
+    "saturate(.85) hue-rotate(-8deg)"
+  ],
+  [
+    "Gold 200",
+    "gold",
+    "sepia(.23) saturate(1.15)"
+  ],
+  [
+    "Pro 400H",
+    "green",
+    "saturate(.76) contrast(.87) brightness(1.07)"
+  ],
+  [
+    "CineStill 800T",
+    "blue",
+    "hue-rotate(19deg) contrast(1.13)"
+  ],
+  [
+    "ColorPlus 200",
+    "gold",
+    "sepia(.3) contrast(1.08)"
+  ],
+  [
+    "Provia 100F",
+    "blue",
+    "contrast(1.13) saturate(1.08)"
+  ],
+  [
+    "Velvia 50",
+    "red",
+    "saturate(1.5) contrast(1.1)"
+  ],
+  [
+    "Eterna 250D",
+    "green",
+    "saturate(.71) contrast(.88)"
+  ],
+  [
+    "Portra 160",
+    "plum",
+    "sepia(.16) saturate(.84) brightness(1.08)"
+  ],
+  [
+    "Ektachrome E100",
+    "blue",
+    "contrast(1.18) saturate(1.07)"
+  ],
+  [
+    "Lomo 800",
+    "red",
+    "saturate(1.18) sepia(.16)"
+  ],
+  [
+    "Kodak TRI-X 400",
+    "gray",
+    "grayscale(1) contrast(1.17)"
+  ],
+  [
+    "Kodachrome 64",
+    "gold",
+    "none"
+  ],
+  [
+    "Astia 100",
+    "blue",
+    "none"
+  ],
+  [
+    "Portra 800",
+    "gold",
+    "none"
+  ],
+  [
+    "Superia 800",
+    "green",
+    "none"
+  ],
+  [
+    "Vista 200",
+    "red",
+    "none"
+  ],
+  [
+    "Kodak 2383",
+    "gold",
+    "none"
+  ],
+  [
+    "Kodak 2393",
+    "gold",
+    "none"
+  ],
+  [
+    "Vision3 5219",
+    "gold",
+    "none"
+  ],
+  [
+    "Classic Neg NC",
+    "green",
+    "none"
+  ],
+  [
+    "Classic Chrome CC",
+    "blue",
+    "none"
+  ],
+  [
+    "电影黄",
+    "gold",
+    "none"
+  ],
+  [
+    "电影绿",
+    "green",
+    "none"
+  ],
+  [
+    "高反差黑白",
+    "gray",
+    "grayscale(1)"
+  ],
+  [
+    "Ilford HP5 Plus 400",
+    "gray",
+    "grayscale(1)"
+  ],
+  [
+    "Kodak T-MAX 400",
+    "gray",
+    "grayscale(1)"
+  ],
+  [
+    "Fuji Acros 100 II",
+    "gray",
+    "grayscale(1)"
+  ],
+  [
+    "Fujicolor C200",
+    "green",
+    "none"
+  ]
+]

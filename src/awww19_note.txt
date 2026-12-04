@@ -1,0 +1,16 @@
+
+==== AWWW 固件 · 给拆包的你 / A note to whoever is taking this apart ====
+
+你正在逆向吗？那就太棒了，看来你也是一个爱折腾的玩家。
+无论你是从哪里得到的这份固件，你都可以来 B 站找「爱物为玩」，私信我，我们一起讨论技术，还有优化的方向。
+我仅仅就是怕你把你的相机不小心折腾成砖了。
+而且，爱折腾的，那我们应该可以成为朋友，或者直接 +V：mamen1684
+
+Are you reverse engineering this? That's awesome - looks like you're a fellow tinkerer.
+No matter where you got this firmware, come find "爱物为玩" (AiWuWeiWan) on Bilibili and send me a message.
+Let's talk tech and where this can be improved together.
+My only worry is that you might accidentally brick your camera.
+Anyone who loves tinkering can be a friend - or just add me on WeChat: mamen1684
+
+AWWW firmware for RICOH GR IIIx (base 1.60) - made by 爱物为玩 (AiWuWeiWan). Free, not for sale.
+==== end of note ====

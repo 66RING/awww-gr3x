@@ -1,0 +1,257 @@
+"""仿真测试：第二版上机构建 V2（一卷胶片 Portra 400）。真机布置：V2 整个追加区（界面 + 出图）装在 RTOS 末尾，
+整个 RTOS 映像在仿真里设成只读 + 可执行（往代码区写会直接报错），原厂代码按 tools/build_v2.py 的 14 处改动打好。
+
+界面侧（真实代码：V2 界面、原厂写色调函数 0x5327B394/B4/D4 带钩子、原厂读档字段修正、原厂恢复设置；桩：SD 卡底层、"全部生效"、原厂取景按键处理）：
+  1. 卡上没有 TEST.ON / 没插卡：Fn 原样交给原厂；
+  2. 有 TEST.ON：Fn 打开，画布 = "未选用"卡；出厂空位是随机残留，没有胶片；
+  3. OK 选用：组 No0 色调 11、胶片号 5、另两组残留清 0、校验有效、+0xF 标志已清；"全部生效"依次 (12, 5) → (11, 5)；
+     画布换成"已选用"卡；出图色调 = 27；
+  4. 再按 OK 取消：胶片号 0、校验有效；"全部生效" (12, 0) → (11, 0)；画布回"未选用"；出图色调 = 11；
+  5. 打开中其余按键吞掉；DISP 关闭；
+  6. 原厂菜单改色调（写 12 再写回 11）：胶片号被清，出图 = 标准；
+  7. 当前组 No1 选用：只写 +0x1C4 和 +6，No0 不动；
+  8. 关机重开（原厂存 0xB26 字节 → 读回 → 字段修正）：仍是已选用；
+  9. 恢复设置（原厂真跑）：8 份记录都作废；
+ 10. 主记录里记的是别的胶片号（13，完整版才有）：V2 当没有，出图 = 标准，卡显示"未选用"；
+ 11. 代码区只读没被写过、没有断言。
+出图侧（tools/emu_tuning.py，拍照和取景各跑一遍）：
+ 12. V2 补丁、没有主记录：原厂色调 0–24 逐字节相同；
+ 13. 标准 + 主记录第 5 卷 = 完整版（已核对过拟合的那一版）同条件输出，逐字节；另抽饱和度 2 / 对比度 6 / 色相 8；
+ 14. 标准 + 主记录第 13 卷 / 第 3 卷 / 第 35 卷：出标准（V2 只认第 5 卷）；不该出胶片的几种情形也出原厂。
+"""
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+from unicorn import UC_PROT_READ, UC_PROT_EXEC
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_v2 import blob_and_patches, FILM
+from build_awww import build
+from emu import Emu, LAB, BASE as RTOS_BASE, align
+from emu_sdcard import CARD, FakeCard
+from emu_entry import ACT, CANVAS_CTOR, LIVE_HANDLER, LVC_SLOT, RES_GET, SET_SURFACE, REDRAW, W, H
+from make_hint import decode
+import emu_tuning as T
+from emu_film_tone import user_record, both
+from film_tables import build_patch
+
+ACT = dict(ACT, MENU=0x0A, 上=0x1A)
+USERDATA, GUARD, APPLY_ALL, FIXUP, REC, SAVE_LEN = 0x55063F30, 0x55063ED0, 0x532750F8, 0x53246DF8, 0xB28, 0xB26
+
+
+def ui_checks(report):
+    folder = CARD / 'AWWW'
+    folder.mkdir(parents=True, exist_ok=True)
+    switch = folder / 'TEST.ON'
+    if switch.exists():
+        switch.unlink()
+    base, blob, pt, syms, finfo = blob_and_patches()
+    fsyms = finfo['syms']
+    e = Emu(verbose=False)
+    end = base + len(blob)
+    mapped_end = RTOS_BASE + align(len(e.rtos))
+    if end > mapped_end:
+        e.map(mapped_end, align(end) - mapped_end)
+    e.uc.mem_write(base, blob)
+    for a, b in pt.items():
+        e.uc.mem_write(a, b)
+    e.uc.mem_protect(RTOS_BASE, align(end) - RTOS_BASE, UC_PROT_READ | UC_PROT_EXEC)
+
+    card = FakeCard(e)
+    holder = e.alloc(8)
+    e.w32(holder + 4, card.res)
+    res_ok = [True]
+    e.stub(RES_GET, lambda em: holder if res_ok[0] else 0)
+    stock = []
+    e.stub(LIVE_HANDLER, lambda em: stock.append(em.r(1)) or 1)
+    applied = []
+
+    def apply_all(em):
+        r = em.u32(USERDATA + 4)
+        b = bytes(em.uc.mem_read(r, 0x1C3))
+        applied.append((b[0x1C2], b[5]))
+        return 0
+    e.stub(APPLY_ALL, apply_all)
+    root = e.alloc(0x100)
+    e.call(CANVAS_CTOR, root, 0, 0, W, stack_args=(H,))
+    pixels = e.alloc(W * H * 4, 64)
+    surf = e.alloc(0x28)
+    e.uc.mem_write(surf + 2, b'\x05')
+    e.w32(surf + 8, pixels)
+    e.uc.mem_write(surf + 0x18, struct.pack('<6H', W, H, W, H, W, H))
+    e.call(SET_SURFACE, root, surf)
+    lvc = e.alloc(0x6A0)
+    e.w32(lvc + 0x15C, root)
+    e.w32(LVC_SLOT, lvc)
+    am = e.alloc(0x800)
+
+    rng = np.random.default_rng(11)
+    e.w32(GUARD, e.u32(GUARD) | 1)
+    defaults = e.alloc(REC)
+    e.uc.mem_write(defaults, bytes(REC))
+    e.uc.mem_write(defaults + 0x1C2, bytes([11, 0, 11, 0, 11]))
+    e.uc.mem_write(defaults + 5, rng.integers(0, 256, 3, dtype=np.uint8).tobytes())
+    e.uc.mem_write(defaults + 0xD, rng.integers(0, 256, 3, dtype=np.uint8).tobytes())
+    for k in range(8):
+        r = e.alloc(REC)
+        e.uc.mem_write(r, bytes(e.uc.mem_read(defaults, REC)))
+        e.w32(USERDATA + 4 + 4 * k, r)
+    e.w32(USERDATA + 0x24, defaults)
+    main_rec = lambda: e.u32(USERDATA + 4)
+
+    cards = {k: decode((LAB / f'src/v2_{k}.bin').read_bytes()) for k in ('off', 'on')}
+
+    def press(name):
+        stock.clear()
+        applied.clear()
+        return e.call(syms['awww_on_action'], am, ACT[name])
+
+    def screen():
+        e.uc.mem_write(pixels, b'\x55' * (W * H * 4))
+        e.call(REDRAW, root)
+        got = np.frombuffer(bytes(e.uc.mem_read(pixels, W * H * 4)), np.uint8).reshape(H, W, 4)
+        for k, px in cards.items():
+            if np.array_equal(got[..., :3], px[..., :3]) and (got[..., 3] == 255).all():
+                return k
+        return 'blank' if not got.any() else 'other'
+
+    def out_tone():
+        return e.call(fsyms['film_tone_of'], 11)
+
+    def rb(r=None):
+        b = bytes(e.uc.mem_read(r or main_rec(), REC))
+        return dict(tones=(b[0x1C2], b[0x1C4], b[0x1C6]), films=tuple(b[5:8]), flag=b[0xF],
+                    valid=b[0xD] == 0xA7 and b[0xE] == (b[5] ^ b[6] ^ b[7] ^ 0x3C))
+
+    for case, setup in (('卡上没有 TEST.ON', lambda: None), ('没插卡', lambda: res_ok.__setitem__(0, False))):
+        setup()
+        r = press('Fn')
+        report(r == 1 and stock == [ACT['Fn']], f'1. {case}：Fn 交给原厂 {[hex(x) for x in stock]}：')
+    res_ok[0] = True
+    switch.write_bytes(b'')
+
+    v0 = rb()
+    r = press('Fn')
+    sc = screen()
+    report(r == 1 and not stock and sc == 'off' and not v0['valid'] and out_tone() == 11,
+           f'2. 有 TEST.ON：Fn 打开，画面 = {sc}；出厂空位 {v0["films"]} 有效={v0["valid"]}；出图色调 {out_tone()}：')
+
+    press('OK')
+    v = rb()
+    sc = screen()
+    report(v['tones'][0] == 11 and v['films'] == (5, 0, 0) and v['valid'] and v['flag'] == 0 and applied == [(12, 5), (11, 5)]
+           and sc == 'on' and out_tone() == 22 + FILM,
+           f'3. OK 选用：色调 {v["tones"]}，胶片号 {v["films"]}，有效={v["valid"]}，标志 {v["flag"]}，"全部生效" {applied}，画面 {sc}，出图色调 {out_tone()}：')
+
+    press('OK')
+    v = rb()
+    sc = screen()
+    report(v['films'] == (0, 0, 0) and v['valid'] and applied == [(12, 0), (11, 0)] and sc == 'off' and out_tone() == 11,
+           f'4. 再按 OK 取消：胶片号 {v["films"]}，有效={v["valid"]}，"全部生效" {applied}，画面 {sc}，出图色调 {out_tone()}：')
+
+    press('OK')
+    eaten = [(press(n), list(stock)) for n in ('左', '右', 'ADJ右', 'ADJ按', 'ADJ左', '上', 'MENU', 'Fn')]
+    still = screen() == 'on'
+    r = press('DISP')
+    sc = screen()
+    report(all(x == 1 and not s for x, s in eaten) and still and r == 1 and not stock and sc == 'blank' and out_tone() == 27,
+           f'5. 打开中其余键吞掉，画面不变；DISP 关闭（画面 {sc}），胶片仍生效（出图色调 {out_tone()}）：')
+
+    e.call(0x5327B394, USERDATA, 12)
+    t12 = rb()
+    e.call(0x5327B394, USERDATA, 11)
+    v = rb()
+    press('Fn')
+    s6 = screen()
+    press('DISP')
+    report(t12['films'] == (0, 0, 0) and v['films'] == (0, 0, 0) and v['valid'] and out_tone() == 11 and s6 == 'off',
+           f'6. 原厂菜单改 12 再改回 11：胶片号 {v["films"]}，出图色调 {out_tone()}，卡 {s6}：')
+
+    e.uc.mem_write(main_rec() + 0x1C0, b'\x01')
+    press('Fn'); press('OK'); press('DISP')
+    v = rb()
+    t1 = out_tone()
+    e.uc.mem_write(main_rec() + 0x1C0, b'\x00')
+    report(v['films'] == (0, 5, 0) and v['tones'] == (11, 11, 11) and t1 == 27 and out_tone() == 11,
+           f'7. 当前组 No1 选用：胶片号 {v["films"]}，No1 出图 {t1}，No0 出图 {out_tone()}：')
+
+    e.uc.mem_write(main_rec() + 0x1C0, b'\x01')
+    saved = bytes(e.uc.mem_read(main_rec(), SAVE_LEN))
+    new = e.alloc(REC)
+    e.uc.mem_write(new, bytes(e.uc.mem_read(defaults, REC)))
+    e.uc.mem_write(new, saved)
+    e.stub(0x5324075C, lambda em: 0)
+    e.stub(0x532419CC, lambda em: 0)
+    e.call(FIXUP, USERDATA, new, 0, limit=2_000_000)
+    e.w32(USERDATA + 4, new)
+    press('Fn')
+    s8 = screen()
+    press('DISP')
+    report(rb()['films'] == (0, 5, 0) and rb()['valid'] and out_tone() == 27 and s8 == 'on',
+           f'8. 关机重开：胶片号 {rb()["films"]}，出图色调 {out_tone()}，卡 {s8}：')
+
+    try:
+        e.call(syms['reset_hook'], USERDATA, limit=5_000_000)
+        how = '原厂真跑'
+    except RuntimeError as ex:
+        how = f'原厂恢复函数跑不通（{str(ex)[:50]}），换桩'
+        e.stub(0x5326CC40, lambda em: 0)
+        e.call(syms['reset_hook'], USERDATA)
+    vs = [rb(e.u32(USERDATA + 4 + 4 * k)) for k in range(8)]
+    report(all(not x['valid'] for x in vs) and out_tone() == 11, f'9. 恢复设置（{how}）：8 份记录都作废，出图色调 {out_tone()}：')
+
+    r = main_rec()
+    e.uc.mem_write(r + 0x1C0, b'\x00')
+    e.uc.mem_write(r + 5, bytes([13, 0, 0]))
+    e.uc.mem_write(r + 0xD, bytes([0xA7, 13 ^ 0x3C]))
+    press('Fn')
+    s10 = screen()
+    press('DISP')
+    report(out_tone() == 11 and s10 == 'off', f'10. 主记录记的是第 13 卷：出图色调 {out_tone()}，卡 {s10}：')
+
+    report(not e.asserts, f'11. 代码区只读全程没被写；追加 {len(blob)} 字节（{base:#x}..{end:#x}），出图部分在 {finfo["base"]:#x}；断言={e.asserts}：')
+    switch.unlink()
+    return fsyms, finfo
+
+
+def tone_checks(report, finfo):
+    p2, _ = build_patch(films=[FILM], base=finfo['base'], icons=False)
+    pfull, _ = build_patch()
+    adj = [None, lambda e, st: e.uc.mem_write(st + 0x77D, b'\x02'), lambda e, st: e.uc.mem_write(st + 0x780, b'\x06'),
+           lambda e, st: e.uc.mem_write(st + 0x77E, b'\x08')]
+    for live in (False, True):
+        tag = '取景' if live else '拍照'
+        bad = [t for t in range(25) if T.Tuning(live=live, rom_patch=p2).make(t) != T.Tuning(live=live).make(t)]
+        report(not bad, f'{tag} 12. V2 补丁、没有主记录：原厂色调 0–24 逐字节相同{bad or ""}：')
+        bad = []
+        for k, a in enumerate(adj):
+            want = T.Tuning(live=live, rom_patch=pfull).make(11, extra=both(user_record((FILM, 0, 0)), a))
+            got = T.Tuning(live=live, rom_patch=p2).make(11, extra=both(user_record((FILM, 0, 0)), a))
+            std = T.Tuning(live=live).make(11, extra=a)
+            if got != want or got == std:
+                bad.append(k)
+        report(not bad, f'{tag} 13. 标准 + 第 5 卷 = 完整版同条件输出（中性 + 3 项调整），且和标准不同{bad or ""}：')
+        std = T.Tuning(live=live).make(11)
+        cases = {'第 13 卷': user_record((13, 0, 0)), '第 3 卷': user_record((3, 0, 0)), '第 35 卷': user_record((35, 0, 0)),
+                 '录像': user_record((FILM, 0, 0), movie=1), '校验不对': user_record((FILM, 0, 0), sum_fix=1),
+                 '记在 No1、当前 No0': user_record((0, FILM, 0))}
+        bad = [n for n, ex in cases.items() if T.Tuning(live=live, rom_patch=p2).make(11, extra=ex) != std]
+        report(not bad, f'{tag} 14. {"、".join(cases)}：都出标准{bad or ""}：')
+
+
+def main():
+    ok = [True]
+
+    def report(cond, msg):
+        print(msg, '通过' if cond else '失败')
+        ok[0] &= bool(cond)
+    fsyms, finfo = ui_checks(report)
+    tone_checks(report, finfo)
+    print('全部通过' if ok[0] else '有失败')
+    return ok[0]
+
+
+if __name__ == '__main__':
+    sys.exit(0 if main() else 1)

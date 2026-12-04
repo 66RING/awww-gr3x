@@ -1,0 +1,12 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+# 原厂固件、解出来的原厂段、构建出的刷机包一律不进仓库
+firmware/
+work/v1.60/
+work/build/
+deliverables/
+fwdc*.bin
+*.ADJ
+*.MOV
