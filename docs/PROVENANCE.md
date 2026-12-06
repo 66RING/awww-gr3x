@@ -16,7 +16,7 @@
 - **RICOH IMAGING** 提供 GR IIIx 原厂固件 1.60。构建从使用者自行取得的原厂文件读取数据。仓库仅发布源码、自产素材及下文说明的派生数据，未附原厂固件或生成的刷机包。[原厂固件页面](https://www.ricoh-imaging.co.jp/english/support/digital/gr3x_s.html)
 - **GRLife** 的实机封包作为格式与追加位置的对照，还参考了 JPEG 编码前的挂点和处理条件。现有记录将这些描述为技术参考。GRLife Runtime 的实现条款由其作者保留，项目没有以本仓库许可授权 GRLife 的代码。[封包注释](../tools/pack_fw.py) · [图像处理注释](../src/tex_fx23.c) · [GRLife](https://grlife.app/) · [GRLife 条款](https://grlife.app/legal/terms.html)
 - **idontknownihil / gr3-film-mods** 的研究记录和公开工具提供了原厂调色链路、参数布局、胶片色调槽、拟合及仿真的参考。项目在 GR IIIx 1.60 逐项核对，加入 AWWW 菜单入口和本机适配。上游代码许可为 MIT，独立色彩数据沿用各自许可。[FINDINGS](https://github.com/idontknownihil/gr3-film-mods/blob/main/FINDINGS.md) · [MIT 原文](licenses/gr3-film-mods-MIT.txt) · [本项目调色记录](../reports/stage4-color.md)
-- 其余前序资料包括 **yeahnope / gr_unpack** 的帧格式、**hhornbacher / gr3x-fw-hack** 的平台信息、**parodiniccolo / gr3-12-boxes** 的 GR III 验证、**DoYitNow / gr-custom-tool** 的容器研究以及 PentaxForums 的讨论。逐项来源见[可行性报告](../reports/feasibility.md)，其上游权利不随本项目许可变更。
+- 其余前序资料包括 [yeahnope / gr_unpack](https://github.com/yeahnope/gr_unpack) 的帧格式、[hhornbacher / gr3x-fw-hack](https://github.com/hhornbacher/gr3x-fw-hack) 的平台信息、[parodiniccolo / gr3-12-boxes](https://github.com/parodiniccolo/gr3-12-boxes) 的 GR III 验证、[DoYitNow / gr-custom-tool](https://github.com/DoYitNow/gr-custom-tool) 的容器研究以及 [PentaxForums 的讨论](https://pentaxforums.com/forums/161-ricoh-gr/456956-ricoh-gr3-x-firmware-reversing-hacking-effort-2.html)。其上游权利不随本项目许可变更。
 
 ## JPEG 例程
 
