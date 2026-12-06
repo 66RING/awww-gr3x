@@ -4,7 +4,9 @@
 
 一个来自 B 站的数码博主「爱物为玩」，用时五十多天、七十多个版本，靠 AI 给理光 GR IIIx 写了一套胶片机系统。这里是它的全部源码、构建与仿真工具，以及开发记录。
 
-> 当前版本 **V27**（AWWW 相机 1.0 之后的维护版）。**只支持 GR IIIx 原厂固件 1.60**，1.70 / 1.71 千万别刷。
+> 当前版本 **V28**（AWWW 相机 1.0 之后的维护版）。**只支持 GR IIIx 原厂固件 1.60**，1.70 / 1.71 千万别刷。
+
+V28 修复了部分自定义关机图导入后不显示的问题。导入 720×480 的 4:4:4 JPEG 时，相机会转换为原厂关机解码器支持的 4:2:2。详见 [V28 开发与真机记录](reports/v28-plan.md)。
 
 ## 能干嘛
 
@@ -52,7 +54,7 @@
 | 目录 | 内容 |
 | --- | --- |
 | `src/` | 注入固件的代码：ARM 汇编挂点（`v*_film.s`）、C 写的出图 / 质感 / 菜单逻辑，以及脚本生成好的界面素材与色表（`*.bin` / `*.inc`） |
-| `tools/` | 构建脚本（`build_v27.py`、`pack_fw.py`、`gr3x_fw.py`）、基于 Unicorn 的整机仿真（`emu*.py`，含冷启动、SD 卡、副 CPU 握手等）、素材与说明书生成脚本 |
+| `tools/` | 构建脚本（`build_v28.py`、`pack_fw.py`、`gr3x_fw.py`）、基于 Unicorn 的整机仿真（`emu*.py`，含冷启动、SD 卡、副 CPU 握手等）、素材与说明书生成脚本 |
 | `reports/` | 每一版的方案、上机前检查和真机结果记录 |
 | `docs/` | 使用说明书、开发日记（PDF），README 用的界面截图 |
 
@@ -67,9 +69,9 @@
    ```bash
    python tools/gr3x_fw.py inspect firmware/original/v1.60/fwdc243b.bin --dump-dir work/v1.60/sections
    ```
-5. 构建：`python tools/build_v27.py`，包输出到 `work/build/v27_未放行_勿刷/`。用原厂 1.60 构建出来的包，SHA-256 应为
-   `25645d452c33f60c6fdb1400e554940eab584b9e50b6f0b6cb421caad3bc3b57`（和作者放行的 V27 逐字节一致）。
-6. 仿真：`python tools/emu_v27.py`、`tools/emu_v27_mn.py`、`tools/emu_v27_chain.py` 等。部分仿真用到作者相机拍的样张和录像注释，这些没有公开，相应的检查会跳过或报缺文件。
+5. 构建：`python tools/build_v28.py`，包输出到 `work/build/v28_未放行_勿刷/`。用原厂 1.60 构建出来的包，SHA-256 应为
+   `c67c04c889a80ad5120d9beef1cd1b10d4ca2392c4910eae5e7e637b582fcbf9`（和作者放行的 V28 逐字节一致）。
+6. 仿真：`python tools/emu_v28.py`、`tools/emu_v28_mn.py`、`tools/emu_v27_chain.py` 等。部分仿真用到作者的关机图、相机样张和录像注释，这些没有公开，相应的检查会跳过或报缺文件。
 
 `work/` 里放的是构建需要的、本项目自己做的中间素材（胶片参数拟合表、胶片图标、页面图、胶片筒图），`assets/named-cartridges/` 是初代 GR 项目里渲染的胶片筒图。
 
