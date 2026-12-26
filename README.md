@@ -1,4 +1,6 @@
 > **Fork 与备份说明**：本仓库 fork 自「爱物为玩」的 [AWWW 相机项目](https://gitee.com/cherishing-things-as-play/awww-gr3x)，主要用于个人备份与留存。所有内容的版权均归原作者及各自权利人所有，本仓库不主张原作品的版权，也不改变原有署名与许可。使用、修改或分发时，请遵守原项目的 [LICENSE](LICENSE) 及[第三方内容的相应许可](docs/PROVENANCE.md)。
+>
+> **Fork and Backup Notice**: This repository is a fork of the [AWWW Camera project](https://gitee.com/cherishing-things-as-play/awww-gr3x) by 爱物为玩, maintained primarily for personal backup and archival purposes. All copyrights belong to the original authors and respective rights holders. The maintainer of this fork claims no copyright over the original works and does not alter their attribution or licenses. Any use, modification, or redistribution must comply with the original project's [LICENSE](LICENSE) and the [applicable third-party licenses](docs/PROVENANCE.md).
 
 # AWWW 相机 · 理光 GR IIIx 卡载胶片系统
 
